@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "actl"
+version = "0.1.0"
+description = "经典自动控制原理分析工具：劳斯判据、时域响应、Bode/Nyquist、根轨迹，零第三方依赖"
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+authors = [{ name = "piggy-2nd" }]
+keywords = ["control-theory", "routh-hurwitz", "bode", "root-locus", "nyquist"]
+dependencies = []
+
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering :: Mathematics",
+]
+
+[project.urls]
+Homepage = "https://github.com/piggy-2nd/autocontrol-toolkit"
+
+[tool.setuptools.packages.find]
+include = ["actl*"]
