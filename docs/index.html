@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>actl — 自动控制原理工具箱</title>
+<meta name="description" content="纯 Python 标准库实现的经典控制理论分析工具：劳斯判据、时域响应、Bode / Nyquist 分析、根轨迹，零第三方依赖，矢量 SVG 输出。">
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-soft: #f6f8fa;
+    --card: #ffffff;
+    --border: #d8dee4;
+    --text: #1f2328;
+    --text-dim: #59636e;
+    --accent: #0969da;
+    --accent-soft: #ddf4ff;
+    --code-bg: #f6f8fa;
+    --shadow: 0 1px 3px rgba(31, 35, 40, .08), 0 8px 24px rgba(31, 35, 40, .04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117;
+      --bg-soft: #010409;
+      --card: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --text-dim: #9198a1;
+      --accent: #4493f8;
+      --accent-soft: #121d2f;
+      --code-bg: #0d1117;
+      --shadow: 0 1px 3px rgba(0, 0, 0, .5), 0 8px 24px rgba(0, 0, 0, .3);
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue',
+                 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+  /* ---------- 头部 ---------- */
+  header {
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-soft);
+    padding: 72px 0 56px;
+  }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+  .badge {
+    font-size: 12px; font-weight: 500; letter-spacing: .01em;
+    padding: 3px 10px; border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--card); color: var(--text-dim);
+    white-space: nowrap;
+  }
+  .badge.accent { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+  h1 {
+    margin: 0 0 14px;
+    font-size: 44px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15;
+  }
+  h1 code {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    background: none; padding: 0; color: inherit;
+  }
+  h1 .dim { color: var(--text-dim); font-weight: 400; }
+
+  .lede {
+    margin: 0; max-width: 660px;
+    font-size: 17px; color: var(--text-dim);
+  }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 9px 18px; border-radius: 8px;
+    font-size: 14px; font-weight: 600; text-decoration: none;
+    border: 1px solid var(--border); background: var(--card); color: var(--text);
+    transition: border-color .15s, transform .15s;
+  }
+  .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  @media (prefers-color-scheme: dark) { .btn.primary { color: #0d1117; } }
+
+  /* ---------- 通用区块 ---------- */
+  section { padding: 64px 0; }
+  section + section { border-top: 1px solid var(--border); }
+
+  h2 {
+    margin: 0 0 8px;
+    font-size: 13px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase;
+    color: var(--accent);
+  }
+  .section-lede { margin: 0 0 36px; font-size: 15px; color: var(--text-dim); max-width: 720px; }
+
+  /* ---------- 图 ---------- */
+  .figs { display: grid; gap: 28px; }
+  .fig {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .fig img {
+    display: block;
+    width: 100%; height: auto;
+    border-bottom: 1px solid var(--border);
+  }
+  .fig figcaption { padding: 18px 22px 20px; }
+  .fig .kicker {
+    margin: 0 0 6px;
+    font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .fig .headline { margin: 0 0 6px; font-size: 16px; font-weight: 600; }
+  .fig .model {
+    display: inline-block; margin: 0 0 10px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 13.5px; color: var(--accent);
+    background: var(--accent-soft); border-radius: 5px; padding: 2px 8px;
+  }
+  .fig p { margin: 0; font-size: 14.5px; color: var(--text-dim); }
+  .fig .nums {
+    margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px 18px;
+    font-size: 13px; color: var(--text);
+  }
+  .fig .nums b { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--accent); }
+
+  /* ---------- 表格 ---------- */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  th, td { padding: 12px 16px; text-align: left; vertical-align: top; }
+  th {
+    background: var(--bg-soft); font-size: 12px; font-weight: 600;
+    letter-spacing: .05em; text-transform: uppercase; color: var(--text-dim);
+    border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  tbody tr + tr td { border-top: 1px solid var(--border); }
+  td code, .mono {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 13px; background: var(--code-bg);
+    padding: 1px 6px; border-radius: 4px; border: 1px solid var(--border);
+  }
+
+  /* ---------- 代码块 ---------- */
+  pre {
+    margin: 0; padding: 18px 20px; overflow-x: auto;
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 13.5px; line-height: 1.65;
+  }
+  pre .c { color: var(--text-dim); }
+  pre .k { color: var(--accent); }
+
+  .grid2 { display: grid; grid-template-columns: 1fr; gap: 20px; }
+  @media (min-width: 820px) { .grid2 { grid-template-columns: 1fr 1fr; } }
+
+  /* ---------- 提示条 ---------- */
+  .note {
+    display: flex; gap: 12px;
+    padding: 16px 20px; border-radius: 10px;
+    background: var(--accent-soft);
+    border: 1px solid var(--border);
+    font-size: 14.5px;
+  }
+  .note strong { color: var(--text); }
+  .note span { color: var(--text-dim); }
+
+  /* ---------- 页脚 ---------- */
+  footer {
+    border-top: 1px solid var(--border);
+    background: var(--bg-soft);
+    padding: 40px 0;
+    font-size: 14px; color: var(--text-dim);
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+  .foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; }
+
+  @media (max-width: 600px) {
+    header { padding: 48px 0 40px; }
+    h1 { font-size: 32px; }
+    .lede { font-size: 16px; }
+    section { padding: 48px 0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="badges">
+      <span class="badge accent">零第三方依赖</span>
+      <span class="badge">Python 3.8+</span>
+      <span class="badge">SVG 矢量输出</span>
+      <span class="badge">MIT License</span>
+      <span class="badge">26 项测试全部通过</span>
+    </div>
+    <h1><code>actl</code> <span class="dim">— 自动控制原理工具箱</span></h1>
+    <p class="lede">
+      用纯 Python 标准库实现的经典控制理论分析工具。劳斯判据、时域仿真、Bode / Nyquist 分析、根轨迹绘制，
+      每个算法都从数学定义写起，不调用 <code>python-control</code>，不依赖 <code>matplotlib</code>。
+    </p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/piggy-2nd/autocontrol-toolkit">查看源码</a>
+      <a class="btn" href="#figures">浏览图形</a>
+      <a class="btn" href="#methods">实现方法</a>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <section id="figures">
+    <div class="wrap">
+      <h2>图形输出</h2>
+      <p class="section-lede">
+        以下四张图全部由 <code>python examples/demo.py</code> 生成，未使用任何绘图库——坐标变换、刻度生成、
+        零极点符号、误差带都是自己画的。图形内嵌 <code>prefers-color-scheme</code>，跟随系统深浅色自动切换。
+      </p>
+
+      <div class="figs">
+
+        <figure class="fig">
+          <img src="img/example_step.svg" alt="二阶系统单位阶跃响应曲线，标注超调量、峰值时间与调节时间">
+          <figcaption>
+            <p class="kicker">时域分析</p>
+            <p class="headline">二阶系统阶跃响应与性能指标</p>
+            <span class="model">G(s) = 4 / (s² + 2s + 4)</span>
+            <p>可控标准形状态空间 + 四阶龙格-库塔积分，2000 步即可对齐解析解四位有效数字。峰值时间用三点抛物线插值定位，把精度从 O(h) 提到 O(h²)。</p>
+            <div class="nums">
+              <span>ζ = <b>0.500</b></span>
+              <span>ω<sub>n</sub> = <b>2.000</b></span>
+              <span>σ% = <b>16.30%</b></span>
+              <span>t<sub>p</sub> = <b>1.8138 s</b></span>
+              <span>t<sub>s</sub>(2%) = <b>4.03 s</b></span>
+            </div>
+          </figcaption>
+        </figure>
+
+        <figure class="fig">
+          <img src="img/example_bode.svg" alt="Bode 图，幅频特性与相频特性双栏，标注剪切频率与稳定裕度">
+          <figcaption>
+            <p class="kicker">频域分析</p>
+            <p class="headline">Bode 图与稳定裕度自动标注</p>
+            <span class="model">G(s) = 10 / (s(s + 1))</span>
+            <p>对数频率轴上用 dB 符号变化定位幅值穿越点，用连续相位判定 −180° 穿越。幅值裕度为无穷（相位渐近 −180° 但永不穿越）时如实返回 ∞，不伪造数值。</p>
+            <div class="nums">
+              <span>ω<sub>c</sub> = <b>3.0842 rad/s</b></span>
+              <span>γ = <b>17.96°</b></span>
+              <span>K<sub>g</sub> = <b>∞</b></span>
+              <span>ω<sub>g</sub> = <b>—</b></span>
+            </div>
+          </figcaption>
+        </figure>
+
+        <figure class="fig">
+          <img src="img/example_locus.svg" alt="根轨迹图，三条分支从开环极点出发，分离点后进入复平面">
+          <figcaption>
+            <p class="kicker">根轨迹</p>
+            <p class="headline">逐增益精确求根，而非按相角条件作图</p>
+            <span class="model">G(s) = 1 / (s(s + 1)(s + 2))</span>
+            <p>对 K 逐点求解特征方程 D(s) + K·N(s) = 0 的全部根，得到精确轨迹；分离点由 dK/ds = 0 解析求解，不靠图上读点。</p>
+            <div class="nums">
+              <span>分离点 s = <b>−0.42265</b></span>
+              <span>K<sub>分离</sub> = <b>0.3849</b></span>
+              <span>临界稳定 K = <b>6</b></span>
+              <span>穿越点 = <b>±1.4142j</b></span>
+            </div>
+          </figcaption>
+        </figure>
+
+        <figure class="fig">
+          <img src="img/example_nyquist.svg" alt="Nyquist 图，实部虚部平面内的频率响应轨迹与负频率镜像">
+          <figcaption>
+            <p class="kicker">频域稳定性判据</p>
+            <p class="headline">Nyquist 曲线与临界点标注</p>
+            <span class="model">G(s) = 10 / (s(s + 1))</span>
+            <p>等比例坐标轴避免图形失真，ω→0⁺ 处幅值发散按分位数截断，临界点 (−1, j0) 独立标出，虚线为负频率镜像分支。</p>
+            <div class="nums">
+              <span>I 型系统</span>
+              <span>低频幅值 <b>→ ∞</b></span>
+              <span>临界点 <b>(−1, j0)</b></span>
+            </div>
+          </figcaption>
+        </figure>
+
+      </div>
+    </div>
+  </section>
+
+  <section id="methods">
+    <div class="wrap">
+      <h2>实现方法</h2>
+      <p class="section-lede">
+        不调用现成库换来的代价是每个细节都要自己推导，好处是每个数值都能对上解析解。
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>功能</th><th>方法</th><th>关键处理</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>多项式求根</td>
+              <td>Durand-Kerner 迭代</td>
+              <td>所有根同时收敛，无需初值猜测；重根处加微扰避免分母归零</td>
+            </tr>
+            <tr>
+              <td>劳斯判据</td>
+              <td>列表法 + 符号变化计数</td>
+              <td>完整处理两种退化：首列为零（ε 替代）、整行为零（辅助多项式求导替换）</td>
+            </tr>
+            <tr>
+              <td>时域响应</td>
+              <td>可控标准形 + RK4</td>
+              <td>局部截断误差 O(h⁵)，2000 步对齐解析解四位有效数字</td>
+            </tr>
+            <tr>
+              <td>性能指标</td>
+              <td>曲线特征点提取</td>
+              <td>峰值时间三点抛物线插值；调节时间用 2% / 5% 误差带首次落入判定</td>
+            </tr>
+            <tr>
+              <td>稳定裕度</td>
+              <td>对数频率轴插值</td>
+              <td>幅值穿越用 dB 符号变化定位，相位穿越用 unwrapped 相位判定</td>
+            </tr>
+            <tr>
+              <td>根轨迹</td>
+              <td>逐增益求根 + 最近距离配对</td>
+              <td>穷举 K 得到精确轨迹，配对保证分支连续</td>
+            </tr>
+            <tr>
+              <td>SVG 渲染</td>
+              <td>自写坐标变换与刻度生成</td>
+              <td>线性 / 对数双刻度，零极点符号、图例、误差带，深浅色自适应</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note" style="margin-top:28px">
+        <div>
+          <strong>一个踩过的坑</strong><br>
+          <span>
+            根轨迹最初把上一步的根作为下一步迭代初值（continuation），速度很快，但在分离点附近两根几乎重合，
+            Durand-Kerner 的分母趋零会把迭代值甩到远处，之后所有增益都收敛到错误的根上——图上表现为复数分支整段消失。
+            改为每点独立求根、再用最近距离配对维持分支连续后，结果才与解析解一致。
+          </span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="usage">
+    <div class="wrap">
+      <h2>使用方式</h2>
+      <p class="section-lede">克隆后直接运行，不需要 <code>pip install</code> 任何东西。系数按降幂输入，逗号分隔。</p>
+
+      <div class="grid2">
+        <div>
+          <p class="mono" style="margin:0 0 10px">命令行</p>
+<pre><span class="c"># 劳斯判据（含退化情形）</span>
+python -m actl routh --den 1,3,2,0
+
+<span class="c"># 阶跃响应 + 性能指标</span>
+python -m actl step --num 4 --den 1,2,4
+
+<span class="c"># Bode 图与稳定裕度</span>
+python -m actl bode --num 10 --den 1,1,0 -o bode.svg
+
+<span class="c"># 根轨迹</span>
+python -m actl locus --num 1 --den 1,3,2,0 -o locus.svg</pre>
+        </div>
+        <div>
+          <p class="mono" style="margin:0 0 10px">Python API</p>
+<pre><span class="k">from</span> actl <span class="k">import</span> TransferFunction
+<span class="k">from</span> actl.freq <span class="k">import</span> stability_margins
+<span class="k">from</span> actl.specs <span class="k">import</span> step_specs
+
+G = TransferFunction([10], [1, 1, 0], name=<span class="k">"G"</span>)
+
+m = stability_margins(G)
+<span class="c"># {'crossover_freq': 3.0842,</span>
+<span class="c">#  'phase_margin_deg': 17.96, ...}</span></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tests">
+    <div class="wrap">
+      <h2>验证基准</h2>
+      <p class="section-lede">
+        26 项单元测试的断言值全部来自解析解，而不是实现自身的输出——否则测试只是把 bug 固化下来。
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>被测性质</th><th>解析解</th><th>数值</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>二阶系统超调量</td>
+              <td>σ% = e<sup>−πζ/√(1−ζ²)</sup>，ζ = 0.5</td>
+              <td>16.303%</td>
+            </tr>
+            <tr>
+              <td>峰值时间</td>
+              <td>t<sub>p</sub> = π / (ω<sub>n</sub>√(1−ζ²))</td>
+              <td>1.8138 s</td>
+            </tr>
+            <tr>
+              <td>一阶上升时间（10%–90%）</td>
+              <td>ln 9</td>
+              <td>2.1972 s</td>
+            </tr>
+            <tr>
+              <td>G = 10/(s(s+1)) 的剪切频率</td>
+              <td>ω<sub>c</sub><sup>4</sup> + ω<sub>c</sub><sup>2</sup> − 100 = 0</td>
+              <td>3.0842 rad/s</td>
+            </tr>
+            <tr>
+              <td>G = 1/(s(s+1)(s+2)) 的分离点</td>
+              <td>3s² + 6s + 2 = 0 的有效根</td>
+              <td>s = −0.4226，K = 0.3849</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="margin-top:24px">
+<pre>python -m unittest discover -s tests -v
+
+----------------------------------------------------------------------
+Ran 26 tests in 0.084s
+
+OK</pre>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot-row">
+    <span>actl — 自动控制原理工具箱 · MIT License</span>
+    <span><a href="https://github.com/piggy-2nd/autocontrol-toolkit">GitHub</a> · 纯 Python 标准库 · 无第三方依赖</span>
+  </div>
+</footer>
+
+</body>
+</html>

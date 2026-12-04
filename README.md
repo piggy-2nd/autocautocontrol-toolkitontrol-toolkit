@@ -2,6 +2,8 @@
 
 用**纯 Python 标准库**实现的经典控制理论分析工具：劳斯判据、时域仿真、Bode / Nyquist 分析、根轨迹绘制。零第三方依赖，图形输出为矢量 SVG。
 
+**[在线预览展示页 →](https://piggy-2nd.github.io/autocontrol-toolkit/)**（含四张交互图表与实现说明）
+
 ```bash
 git clone <this-repo>
 cd autocontrol-toolkit
