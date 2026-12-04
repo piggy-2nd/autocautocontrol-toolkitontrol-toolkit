@@ -16,9 +16,12 @@ env/
 .DS_Store
 Thumbs.db
 
-# 命令行导出图与临时校验图
-*_bode.svg
-*_step.svg
-*_locus.svg
-*_nyquist.svg
-_chk_*.png
+# 命令行在仓库根目录导出的临时图与校验截图（docs/img 下的示例图要保留）
+/*_bode.svg
+/*_step.svg
+/*_impulse.svg
+/*_locus.svg
+/*_nyquist.svg
+/*_routh.svg
+/_chk_*.png
+/_t_*.svg
